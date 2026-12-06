@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Crew-Zentrale</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#f3eeff;--ink:#15122b;--blue:#5b4bff;--coral:#ff5c7a;--lemon:#ffd84d;--mint:#3ddc97;--white:#fff;
+--d:'Bricolage Grotesque','Arial Black',system-ui,sans-serif;--b:'DM Sans',system-ui,sans-serif;--sh:4px 4px 0 var(--ink)}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:var(--b);color:var(--ink);background:var(--paper);
+background-image:radial-gradient(var(--ink) 1px,transparent 1.4px);background-size:26px 26px;background-position:0 0;line-height:1.5}
+body::before{content:"";position:fixed;inset:0;background:var(--paper);opacity:.93;z-index:-1}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.wrap{max-width:1040px;margin:0 auto;padding:20px 16px 60px}
+/* top bar */
+.bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:26px}
+.logo{font:800 22px var(--d);display:flex;align-items:center;gap:10px;margin-right:auto}
+.logo i{width:38px;height:38px;background:var(--lemon);border:3px solid var(--ink);border-radius:12px;box-shadow:3px 3px 0 var(--ink);display:grid;place-items:center;font-style:normal;transform:rotate(-6deg)}
+.who{display:flex;align-items:center;gap:8px;font-weight:700}
+/* buttons */
+button{font:700 15px var(--b);color:var(--ink);background:var(--white);border:3px solid var(--ink);border-radius:12px;padding:9px 16px;cursor:pointer;box-shadow:var(--sh);transition:transform .08s,box-shadow .08s}
+button:hover{transform:translate(-1px,-1px);box-shadow:5px 5px 0 var(--ink)}
+button:active{transform:translate(4px,4px);box-shadow:0 0 0 var(--ink)}
+.b-blue{background:var(--blue);color:#fff}.b-coral{background:var(--coral)}.b-mint{background:var(--mint)}.b-lemon{background:var(--lemon)}
+.sm{padding:5px 11px;font-size:13px;border-radius:9px;box-shadow:3px 3px 0 var(--ink)}
+/* hero */
+.hero{position:relative;background:var(--blue);color:#fff;border:3px solid var(--ink);border-radius:24px;box-shadow:8px 8px 0 var(--ink);padding:34px 30px;margin-bottom:28px;overflow:hidden;animation:pop .6s cubic-bezier(.2,1.4,.4,1) both}
+.hero h1{font:800 clamp(34px,7vw,66px)/.95 var(--d);margin:0 0 12px;letter-spacing:-.03em;max-width:620px}
+.hero p{margin:0;max-width:440px;font-size:17px}
+.blob{position:absolute;border:3px solid var(--ink);border-radius:50%}
+.blob.a{width:150px;height:150px;background:var(--lemon);right:-30px;top:-40px}
+.blob.b{width:90px;height:90px;background:var(--coral);right:110px;bottom:-35px}
+.blob.c{width:46px;height:46px;background:var(--mint);right:40px;bottom:50px}
+@keyframes pop{from{transform:scale(.94) rotate(-1deg);opacity:0}to{transform:none;opacity:1}}
+/* nav */
+.nav{display:flex;gap:10px;margin-bottom:22px;flex-wrap:wrap}
+.nav button.on{background:var(--ink);color:var(--lemon);box-shadow:var(--sh)}
+/* cards */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px}
+.card{background:var(--white);border:3px solid var(--ink);border-radius:18px;box-shadow:var(--sh);padding:20px}
+.card h2,.card h3{font:800 24px var(--d);margin:0 0 12px;letter-spacing:-.02em}
+label{font-weight:700;font-size:14px}
+input,textarea,select{width:100%;font:500 16px var(--b);padding:10px 12px;margin:4px 0 14px;border:3px solid var(--ink);border-radius:10px;background:var(--paper);color:var(--ink)}
+input:focus,textarea:focus{background:#fff;box-shadow:3px 3px 0 var(--blue)}
+.mut{opacity:.65;font-size:14px}
+/* tickets */
+.filters{display:flex;gap:8px;margin-bottom:14px}
+.tk{display:flex;gap:14px;align-items:center;padding:14px;border:3px solid var(--ink);border-radius:14px;margin-bottom:12px;background:var(--white);box-shadow:3px 3px 0 var(--ink);cursor:pointer}
+.tk:nth-child(odd){transform:rotate(-.4deg)}.tk:nth-child(even){transform:rotate(.4deg)}
+.tk:hover{background:var(--lemon)}
+.tk b{font:800 18px var(--d)}
+.tk .grow{flex:1;min-width:0}.tk .grow>div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stamp{font:800 13px var(--d);padding:3px 10px;border:3px solid var(--ink);border-radius:8px;background:var(--mint);transform:rotate(3deg);display:inline-block}
+.stamp.closed{background:var(--coral)}
+.av{width:42px;height:42px;border-radius:50%;border:3px solid var(--ink);display:grid;place-items:center;font:800 17px var(--d);flex:none}
+.av.sm2{width:32px;height:32px;font-size:13px;border-width:2px}
+/* chat */
+.chat{display:flex;flex-direction:column;gap:16px;margin:18px 0}
+.m{display:flex;gap:10px;max-width:86%}
+.m.team{align-self:flex-end;flex-direction:row-reverse}
+.bub{border:3px solid var(--ink);border-radius:18px 18px 18px 4px;padding:10px 14px;background:var(--white);box-shadow:3px 3px 0 var(--ink)}
+.m.team .bub{border-radius:18px 18px 4px 18px;background:var(--lemon)}
+.m.admin .bub{background:var(--coral)}
+.bub small{display:block;font-weight:700;margin-bottom:3px}
+.bub small span{font-weight:500;opacity:.65;margin-left:6px}
+.role{font:800 11px var(--d);padding:1px 7px;border-radius:6px;border:2px solid var(--ink);background:var(--blue);color:#fff;margin-left:6px}
+.role.admin{background:var(--ink)}.role.user{background:var(--paper);color:var(--ink)}
+/* members */
+.mem{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:2px dashed var(--ink)}
+.mem:last-child{border:0}
+.empty{text-align:center;padding:28px 10px;border:3px dashed var(--ink);border-radius:14px;opacity:.8}
+/* modal + toast */
+dialog{border:3px solid var(--ink);border-radius:20px;box-shadow:8px 8px 0 var(--ink);padding:24px;width:min(400px,92vw);background:var(--white);color:var(--ink)}
+dialog::backdrop{background:rgba(21,18,43,.6)}
+dialog h2{font:800 28px var(--d);margin:0 0 6px}
+#toasts{position:fixed;bottom:18px;right:18px;display:flex;flex-direction:column;gap:10px;z-index:99}
+.toast{background:var(--ink);color:var(--lemon);padding:11px 16px;border-radius:12px;font-weight:700;box-shadow:4px 4px 0 var(--coral);animation:pop .3s both}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(max-width:560px){.hero{padding:26px 20px}.m{max-width:96%}}
+</style></head><body>
+<div class="wrap">
+<div class="bar"><div class="logo"><i>★</i>Crew-Zentrale</div><div class="who" id="who"></div><button id="lb" class="b-lemon" onclick="openLogin()">Team-Login</button></div>
+<section class="hero"><h1>Dein Team. Deine Tickets. Ein Ort.</h1><p>Frag das Team etwas, verfolge die Antwort live mit und behalte den Überblick, wer gerade schreibt.</p><span class="blob a"></span><span class="blob b"></span><span class="blob c"></span></section>
+<div class="nav" id="nav"></div>
+<div id="view"></div>
+</div>
+<dialog id="dlg"><h2 id="dt"></h2><p class="mut" id="dp"></p>
+<label for="ln" id="lnl">Name</label><input id="ln" autocomplete="username">
+<label for="lp">Passwort</label><input id="lp" type="password" autocomplete="current-password">
+<div style="display:flex;gap:10px;justify-content:flex-end"><button class="sm" onclick="dlg.close()">Abbrechen</button><button class="b-blue" id="lgo" onclick="doLogin()">Einloggen</button></div></dialog>
+<div id="toasts"></div>
+<script>
+const K='cz_data',S='cz_session',MY='cz_mytickets',COL=['#ffd84d','#3ddc97','#ff5c7a','#8fb4ff','#ffa94d','#c9a7ff'];
+let D=ld(K)||{adminHash:null,webhook:'',members:[],tickets:[]},me=ld(S),tab='tickets',openT=null,flt='all';
+function ld(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
+function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+const save=()=>sv(K,D),$=id=>document.getElementById(id);
+async function hs(p){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('cz::'+p));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=t=>new Date(t).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'});
+const col=n=>COL[[...n].reduce((a,c)=>a+c.charCodeAt(0),0)%COL.length];
+const av=(n,c='')=>`<div class="av ${c}" style="background:${col(n)}">${esc(n.trim()[0]||'?').toUpperCase()}</div>`;
+function toast(t){const e=document.createElement('div');e.className='toast';e.textContent=t;$('toasts').append(e);setTimeout(()=>e.remove(),3200)}
+async function hook(text){if(!D.webhook)return;try{await fetch(D.webhook,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:'Crew-Zentrale',content:text.slice(0,1900)})})}catch(e){}}
+function openLogin(){
+  if(me){me=null;sv(S,null);toast('Ausgeloggt');return render()}
+  const first=!D.adminHash;
+  $('dt').textContent=first?'Admin-Passwort festlegen':'Team-Login';
+  $('dp').textContent=first?'Erster Start: Mit diesem Passwort loggst du dich später als „Admin" ein (mind. 6 Zeichen).':'Admin loggt sich mit dem Namen „Admin" ein.';
+  $('ln').value=first?'Admin':'';$('ln').disabled=first;$('lp').value='';
+  $('lgo').textContent=first?'Passwort speichern':'Einloggen';dlg.showModal();
+}
+async function doLogin(){
+  const p=$('lp').value,n=$('ln').value.trim();
+  if(p.length<6)return toast('Passwort: mind. 6 Zeichen');
+  const hh=await hs(p);
+  if(!D.adminHash){D.adminHash=hh;save();me={name:'Admin',role:'admin'}}
+  else if(n.toLowerCase()==='admin'){if(hh!==D.adminHash)return toast('Falsches Passwort');me={name:'Admin',role:'admin'}}
+  else{const m=D.members.find(x=>x.name.toLowerCase()===n.toLowerCase()&&x.hash===hh);if(!m)return toast('Name oder Passwort stimmt nicht');me={name:m.name,role:'team'}}
+  sv(S,me);dlg.close();toast('Willkommen, '+me.name+'!');render();
+}
+$('lp').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin()});
+const myIds=()=>ld(MY)||[];
+function render(){
+  $('who').innerHTML=me?av(me.name,'sm2')+esc(me.name):'';$('lb').textContent=me?'Logout':'Team-Login';
+  const t=[['tickets','🎫 Tickets']];if(me)t.push(['team','👥 Team']);if(me&&me.role==='admin')t.push(['settings','⚙️ Einstellungen']);
+  if(!t.find(x=>x[0]===tab))tab='tickets';
+  $('nav').innerHTML=t.map(x=>`<button class="${tab===x[0]?'on':''}" onclick="tab='${x[0]}';openT=null;render()">${x[1]}</button>`).join('');
+  $('view').innerHTML=tab==='tickets'?(openT?ticketView():ticketList()):tab==='team'?teamView():settingsView();
+  const c=document.querySelector('.chat');if(c)scrollTo({top:document.body.scrollHeight});
+}
+function ticketList(){
+  let list=me?D.tickets:D.tickets.filter(t=>myIds().includes(t.id));
+  if(flt!=='all')list=list.filter(t=>t.status===flt);
+  return `<div class="grid"><div class="card"><h2>Ticket öffnen</h2>
+  <label for="tn">Dein Name</label><input id="tn" value="${me?esc(me.name):''}" placeholder="z. B. dein Discord-Name">
+  <label for="ts">Worum geht's?</label><input id="ts" placeholder="Kurzer Betreff">
+  <label for="tm">Nachricht</label><textarea id="tm" rows="4" placeholder="Schreib uns dein Anliegen…"></textarea>
+  <button class="b-blue" onclick="newTicket()">Ticket erstellen</button></div>
+  <div><div class="filters">${[['all','Alle'],['open','Offen'],['closed','Geschlossen']].map(f=>`<button class="sm ${flt===f[0]?'b-lemon':''}" onclick="flt='${f[0]}';render()">${f[1]}</button>`).join('')}</div>
+  ${list.length?list.slice().reverse().map(t=>`<div class="tk" tabindex="0" onclick="openT=${t.id};render()" onkeydown="if(event.key==='Enter'){openT=${t.id};render()}">${av(t.author)}<div class="grow"><b>#${t.id} ${esc(t.subject)}</b><div class="mut">${esc(t.author)} · ${t.msgs.length} Nachr. · ${fmt(t.msgs[t.msgs.length-1].at)}</div></div><span class="stamp ${t.status}">${t.status==='open'?'OFFEN':'ZU'}</span></div>`).join(''):`<div class="empty"><b>${me?'Noch keine Tickets.':'Du hast noch kein Ticket.'}</b><br>Erstelle links das erste.</div>`}</div></div>`;
+}
+function newTicket(){
+  const a=$('tn').value.trim(),s=$('ts').value.trim(),m=$('tm').value.trim();
+  if(!a||!s||!m)return toast('Bitte alle Felder ausfüllen');
+  const id=D.tickets.reduce((x,t)=>Math.max(x,t.id),0)+1;
+  D.tickets.push({id,subject:s,author:a,status:'open',created:Date.now(),msgs:[{by:a,role:'user',text:m,at:Date.now()}]});save();
+  const my=myIds();my.push(id);sv(MY,my);
+  hook(`🎫 **Neues Ticket #${id}**: ${s}\n👤 ${a}\n> ${m}`);toast('Ticket #'+id+' erstellt');openT=id;render();
+}
+function ticketView(){
+  const t=D.tickets.find(x=>x.id===openT);if(!t)return'';
+  const can=me||myIds().includes(t.id);
+  return `<div class="card"><button class="sm" onclick="openT=null;render()">← Zurück</button>
+  <h2 style="margin-top:16px">#${t.id} ${esc(t.subject)} <span class="stamp ${t.status}">${t.status==='open'?'OFFEN':'ZU'}</span></h2>
+  <div class="mut">Erstellt von ${esc(t.author)} am ${fmt(t.created)}</div>
+  <div class="chat">${t.msgs.map(m=>`<div class="m ${m.role==='user'?'':m.role}">${av(m.by,'sm2')}<div class="bub"><small>${esc(m.by)}<span class="role ${m.role}">${m.role==='admin'?'ADMIN':m.role==='team'?'TEAM':'NUTZER'}</span><span>${fmt(m.at)}</span></small>${esc(m.text).replace(/\n/g,'<br>')}</div></div>`).join('')}</div>
+  ${t.status==='open'&&can?`<label for="rm">Antworten als ${esc(me?me.name:t.author)}</label><textarea id="rm" rows="3" placeholder="Nachricht schreiben… (Strg+Enter sendet)" onkeydown="if(event.ctrlKey&&event.key==='Enter')reply(${t.id})"></textarea><button class="b-blue" onclick="reply(${t.id})">Senden</button>`:t.status==='closed'?'<div class="empty">Dieses Ticket ist geschlossen.</div>':''}
+  ${me?` <button class="${t.status==='open'?'b-coral':'b-mint'}" onclick="toggle(${t.id})">${t.status==='open'?'Ticket schließen':'Ticket wieder öffnen'}</button>`:''}</div>`;
+}
+function reply(id){
+  const t=D.tickets.find(x=>x.id===id),x=$('rm').value.trim();if(!x)return;
+  const by=me?me.name:t.author,role=me?me.role:'user';
+  t.msgs.push({by,role,text:x,at:Date.now()});save();
+  hook(`💬 **Ticket #${id}** – ${by} (${role==='user'?'Nutzer':'Team'}):\n> ${x}`);render();
+}
+function toggle(id){const t=D.tickets.find(x=>x.id===id);t.status=t.status==='open'?'closed':'open';save();hook(`🔒 Ticket #${id} ${t.status==='open'?'wieder geöffnet':'geschlossen'} von ${me.name}.`);toast('Ticket '+(t.status==='open'?'geöffnet':'geschlossen'));render()}
+function teamView(){
+  const adm=me.role==='admin';
+  return `<div class="grid"><div class="card"><h2>Das Team</h2>
+  <div class="mem">${av('Admin')}<div style="flex:1"><b>Admin</b><div class="mut">Voller Zugriff</div></div><span class="role admin">ADMIN</span></div>
+  ${D.members.map((m,i)=>`<div class="mem">${av(m.name)}<div style="flex:1"><b>${esc(m.name)}</b><div class="mut">${esc(m.rank)}${m.discord?' · '+esc(m.discord):''}</div></div>${adm?`<button class="sm b-coral" onclick="delM(${i})">Entfernen</button>`:''}</div>`).join('')||'<div class="empty" style="margin-top:12px">Noch keine Mitglieder.</div>'}</div>
+  ${adm?`<div class="card"><h2>Mitglied hinzufügen</h2>
+  <label for="mn">Login-Name</label><input id="mn"><label for="md">Discord-Name</label><input id="md"><label for="mr">Rang</label><input id="mr" placeholder="z. B. Moderator">
+  <label for="mp">Passwort (mind. 6 Zeichen)</label><input id="mp" type="password"><button class="b-mint" onclick="addM()">Hinzufügen</button></div>`:''}</div>`;
+}
+async function addM(){
+  const n=$('mn').value.trim(),p=$('mp').value;
+  if(!n||p.length<6)return toast('Name und Passwort (mind. 6 Zeichen) nötig');
+  if(n.toLowerCase()==='admin'||D.members.some(m=>m.name.toLowerCase()===n.toLowerCase()))return toast('Name ist schon vergeben');
+  const r=$('mr').value.trim()||'Team';
+  D.members.push({name:n,discord:$('md').value.trim(),rank:r,hash:await hs(p)});save();
+  hook(`➕ **${n}** ist jetzt im Team (${r}).`);toast(n+' hinzugefügt');render();
+}
+function delM(i){if(!confirm('Mitglied wirklich entfernen?'))return;const m=D.members.splice(i,1)[0];save();hook(`➖ **${m.name}** wurde aus dem Team entfernt.`);toast('Entfernt');render()}
+function settingsView(){
+  return `<div class="grid"><div class="card"><h2>Discord-Webhook</h2><p class="mut">Neue Tickets, Antworten und Teamänderungen landen in deinem Kanal.</p>
+  <label for="wh">Webhook-URL</label><input id="wh" value="${esc(D.webhook)}" placeholder="https://discord.com/api/webhooks/…">
+  <button class="b-blue" onclick="D.webhook=$('wh').value.trim();save();hook('✅ Webhook verbunden.');toast('Gespeichert, Test gesendet')">Speichern und testen</button></div>
+  <div class="card"><h2>Admin-Passwort</h2><label for="np">Neues Passwort</label><input id="np" type="password"><button class="b-lemon" onclick="chp()">Passwort ändern</button></div></div>`;
+}
+async function chp(){if($('np').value.length<6)return toast('Mind. 6 Zeichen');D.adminHash=await hs($('np').value);save();$('np').value='';toast('Passwort geändert')}
+render();
+</script></body></html>
