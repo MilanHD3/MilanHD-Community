@@ -1,46 +1,32 @@
-# Crew-Zentrale – Teamverwaltung & Tickets
+# MilanHD DiamondBot – Website & Admin-Dashboard
 
-Komplette Web-App (Node-Server + Datenbank + Webseite). Die `index.html` allein funktioniert nicht, sie braucht den Server.
+Node.js (Express) + SQLite + Socket.io (Live-Updates) + discord.js. Passwörter mit bcrypt gehasht, Sessions per HttpOnly-Cookie.
 
-Webseite mit Server: Team-Login, Teamverwaltung, Tickets mit Chat und Discord-Webhook.
-Alle Tickets liegen in einer Datenbank, jeder Teamler sieht sie in jedem Browser.
+## Start
+1. Node.js 20+ installieren, dann `npm install`
+2. `.env.example` nach `.env` kopieren und ausfüllen (Bot-Token, Kanal-IDs, Team-Rollen-ID, Startpasswort für MilanHD, SESSION_SECRET)
+3. `npm start` → Dashboard: `http://localhost:3000`, öffentliche Seite: `/support.html`
 
-## Einrichtung (alles kostenlos)
+## Discord einrichten
+- Developer Portal → Bot → **Message Content Intent** aktivieren.
+- Bot-Rechte: Nachrichten senden, Links einbetten, Öffentliche Threads erstellen, In Threads senden, Nachrichtenverlauf lesen.
+- `APPLICATION_CHANNEL_ID`: Bewerbungskanal (Annehmen/Ablehnen-Buttons mit optionalem Grund, Bewerber bekommt eine DM).
+- `TICKET_CHANNEL_ID`: Jedes Ticket bekommt einen Thread. Antworten im Thread landen auf der Webseite und umgekehrt.
+- `STAFF_ROLE_ID`: Nur diese Rolle darf Buttons in Discord benutzen. Diesen Kanal nur fürs Team sichtbar machen.
 
-### 1. Datenbank bei Neon
-1. Konto auf https://neon.tech erstellen und ein neues Projekt anlegen.
-2. Die Connection string (beginnt mit `postgresql://`) kopieren.
+## Tickets von anderen Webseiten
+Domain in `ALLOWED_ORIGINS` eintragen, dann:
+```js
+fetch('https://dein-server.de/api/public/tickets',{method:'POST',headers:{'Content-Type':'application/json'},
+ body:JSON.stringify({author:'Name',subject:'Betreff',message:'Text',source:'Meine andere Seite'})})
+```
+Die Antwort enthält einen `token`; der Kunde verfolgt das Ticket unter `/support.html#t=TOKEN`.
 
-### 2. Code auf GitHub
-1. Neues Repository erstellen (am besten privat).
-2. Alle Dateien dieses Ordners hochladen (`server.js`, `package.json`, Ordner `public`, `.gitignore`).
+## Rechte
+Admins dürfen alles. Andere Rollen bekommen gezielt Zugriff auf: tickets, applications, forms, team.
+Nur Admins können Admins ernennen; das Konto MilanHD ist geschützt.
 
-### 3. Hosting bei Render
-1. Auf https://render.com mit GitHub anmelden, New -> Web Service, dein Repository wählen.
-2. Build Command: `npm install` – Start Command: `npm start` – Plan: Free.
-3. Unter Environment diese Variablen anlegen:
-
-| Name | Wert |
-|---|---|
-| `ADMIN_PASSWORD` | dein Admin-Passwort (mind. 6 Zeichen) |
-| `DATABASE_URL` | die Connection string von Neon |
-| `WEBHOOK_URL` | dein neuer Discord-Webhook |
-| `SECRET` | irgendein langer zufälliger Text |
-
-4. Deploy starten. Danach läuft die Seite unter der Render-Adresse.
-
-## Benutzung
-- Admin: Team-Login mit dem Admin-Namen (am Anfang `Admin`) und `ADMIN_PASSWORD`. Den Namen änderst du unter Team -> Dein Admin-Name.
-- Der Admin fügt unter Team Mitglieder mit eigenem Passwort hinzu.
-- Besucher öffnen Tickets ohne Login und sehen nur ihre eigenen. Das Team sieht alle.
-
-## Rechte und Mitglieder bearbeiten
-Unter Team -> Bearbeiten (nur Admin) änderst du pro Mitglied: Login-Name, Discord-Name, Rang, Passwort (Reset) und die Rechte:
-- Tickets sehen, Antworten, Schließen/Öffnen, Löschen, Team sehen.
-- Vorlagen: Supporter, Moderator, Senior. Einzelne Haken kannst du danach frei setzen.
-- Änderungen gelten sofort, auch wenn die Person gerade eingeloggt ist.
-
-## Hinweise
-- Der kostenlose Render-Dienst schläft nach Inaktivität ein, der erste Aufruf dauert dann etwa eine Minute.
-- Den Webhook nie in den Code oder ins Repository schreiben, nur in die Umgebungsvariablen.
-- Lokal testen: `ADMIN_PASSWORD=deinpasswort npm start` (ohne `DATABASE_URL` speichert er in `data.json`).
+## Produktion
+HTTPS hinter einem Reverse-Proxy (z. B. Caddy/Nginx) betreiben und `HTTPS=1` setzen. Für viele Nutzer einen
+persistenten Session-Store (z. B. Redis) statt des Standard-Speichers verwenden – sonst müssen sich nach einem Neustart alle neu einloggen.
+`diamondbot.db` regelmäßig sichern. Die `.env` niemals hochladen oder teilen.

@@ -1,195 +1,101 @@
-const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
-const PORT = process.env.PORT || 3000;
-const ADMIN_PW = process.env.ADMIN_PASSWORD, HOOK = process.env.WEBHOOK_URL;
-if (!ADMIN_PW || ADMIN_PW.length < 6) { console.error('Setze ADMIN_PASSWORD (mind. 6 Zeichen).'); process.exit(1); }
-const PERMS = ['tickets_view', 'tickets_reply', 'tickets_close', 'tickets_delete', 'team_view'];
-const DEF = ['tickets_view', 'tickets_reply', 'team_view'];
-const cleanPerms = a => Array.isArray(a) ? PERMS.filter(p => a.includes(p)) : DEF.slice();
-const SECRET = process.env.SECRET || crypto.createHash('sha256').update('s::' + ADMIN_PW).digest('hex');
+require('dotenv').config();
+if(!process.env.SESSION_SECRET)throw new Error('SESSION_SECRET in .env setzen');
+const express=require('express'),session=require('express-session'),bcrypt=require('bcryptjs'),crypto=require('crypto'),http=require('http'),{Server}=require('socket.io');
+const db=require('./db');
+const app=express(),server=http.createServer(app),io=new Server(server);
+if(process.env.HTTPS==='1')app.set('trust proxy',1);
+const sess=session({secret:process.env.SESSION_SECRET,resave:false,saveUninitialized:false,cookie:{httpOnly:true,sameSite:'lax',secure:process.env.HTTPS==='1',maxAge:864e5}});
+app.use(express.json({limit:'100kb'}),sess,express.static(__dirname+'/public'));
+io.engine.use(sess);
+const PERMS=['tickets','applications','forms','team'],ROLES=['admin','leitung','moderator','supporter'],ST=['offen','in_bearbeitung','geschlossen'];
+const clip=(s,n)=>String(s??'').trim().slice(0,n),err=(res,c,m)=>res.status(c).json({error:m});
+const emit=(e,d)=>io.to('staff').emit(e,d);
+const bot=require('./bot')({db,decide,addMessage});
 
-// ---------- Speicher: Postgres (DATABASE_URL) oder Datei data.json ----------
-let pool = null, S = { members: [], tickets: [] };
-const FILE = path.join(__dirname, 'data.json');
-async function init() {
-  if (process.env.DATABASE_URL) {
-    const { Pool } = require('pg');
-    pool = new Pool({ connectionString: process.env.DATABASE_URL, ssl: { rejectUnauthorized: false } });
-    await pool.query('create table if not exists kv(k text primary key, v jsonb not null)');
-    const r = await pool.query("select v from kv where k='state'");
-    if (r.rows[0]) S = r.rows[0].v;
-  } else if (fs.existsSync(FILE)) S = JSON.parse(fs.readFileSync(FILE, 'utf8'));
-  S.adminName = S.adminName || 'Admin';
-  S.members.forEach(m => { if (!m.id) m.id = crypto.randomBytes(6).toString('hex'); if (!m.perms) m.perms = DEF.slice(); });
-}
-let chain = Promise.resolve();
-function persist() {
-  chain = chain.then(() => pool
-    ? pool.query("insert into kv values('state',$1) on conflict(k) do update set v=$1", [JSON.stringify(S)])
-    : fs.promises.writeFile(FILE, JSON.stringify(S))).catch(e => console.error('Speichern fehlgeschlagen', e.message));
-  return chain;
-}
+// --- Sicherheit: Rate-Limit + CORS für öffentliche Endpunkte ---
+const limiter=max=>{const m=new Map();return(req,res,next)=>{if(req.method!=='POST')return next();const now=Date.now(),h=(m.get(req.ip)||[]).filter(t=>now-t<6e4);h.push(now);m.set(req.ip,h);if(h.length>max)return err(res,429,'Zu viele Anfragen – bitte kurz warten');next()}};
+const origins=(process.env.ALLOWED_ORIGINS||'').split(',').map(s=>s.trim()).filter(Boolean);
+app.use('/api/public',(req,res,next)=>{const o=req.headers.origin;if(o&&origins.includes(o))res.set({'Access-Control-Allow-Origin':o,'Access-Control-Allow-Headers':'Content-Type','Access-Control-Allow-Methods':'GET,POST'});if(req.method==='OPTIONS')return res.sendStatus(204);next()},limiter(15));
 
-// ---------- Hilfen ----------
-const sign = d => crypto.createHmac('sha256', SECRET).update(d).digest('base64url');
-const same = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(String(b)); return x.length === y.length && crypto.timingSafeEqual(x, y); };
-const mk = u => { const b = Buffer.from(JSON.stringify({ ...u, exp: Date.now() + 7 * 864e5 })).toString('base64url'); return b + '.' + sign(b); };
-function auth(req) {
-  const [b, s] = (req.headers.authorization || '').slice(7).split('.');
-  if (!b || !s || !same(sign(b), s)) return null;
-  try {
-    const u = JSON.parse(Buffer.from(b, 'base64url'));
-    if (u.exp <= Date.now()) return null;
-    if (u.role === 'admin') return { name: S.adminName, role: 'admin', perms: PERMS };
-    const m = S.members.find(x => x.id === u.id);
-    return m ? { id: m.id, name: m.name, role: 'team', perms: m.perms } : null;
-  } catch { return null; }
-}
-const hp = (p, s = crypto.randomBytes(16).toString('hex')) => s + ':' + crypto.scryptSync(p, s, 32).toString('hex');
-const vp = (p, h) => same(hp(p, h.split(':')[0]), h);
-const hits = new Map();
-function limited(ip, key, max, ms) {
-  const k = key + ip, now = Date.now(), a = (hits.get(k) || []).filter(t => now - t < ms);
-  a.push(now); hits.set(k, a); return a.length > max;
-}
-function hook(c) {
-  if (!HOOK) return;
-  fetch(HOOK, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ username: 'Crew-Zentrale', content: c.slice(0, 1900), allowed_mentions: { parse: [] } }) }).catch(() => {});
-}
-const cut = (s, n) => String(s || '').trim().slice(0, n);
-const summary = t => ({ id: t.id, subject: t.subject, author: t.author, status: t.status, created: t.created, count: t.msgs.length, last: t.msgs[t.msgs.length - 1].at });
-const isAdminName = n => n.toLowerCase() === 'admin' || n.toLowerCase() === S.adminName.toLowerCase();
-const can = (u, p) => !!u && u.perms.includes(p);
-function mine(req, t) {
-  return (req.headers['x-keys'] || '').split(',').some(p => p === t.id + ':' + t.key);
-}
+// --- Auth ---
+const me=req=>req.session?.uid&&db.prepare('SELECT id,username,role,perms FROM users WHERE id=?').get(req.session.uid);
+const can=(u,p)=>u.role==='admin'||JSON.parse(u.perms).includes(p);
+const auth=p=>(req,res,next)=>{const u=me(req);if(!u)return err(res,401,'Nicht eingeloggt');if(p&&!can(u,p))return err(res,403,'Keine Berechtigung');req.user=u;next()};
+io.on('connection',s=>{if(me(s.request))s.join('staff');s.on('watch',tok=>{const t=db.prepare('SELECT id FROM tickets WHERE token=?').get(String(tok));if(t)s.join('t'+t.id)})});
 
-// ---------- API ----------
-async function api(req, res, url, body) {
-  const ip = req.headers['x-forwarded-for']?.split(',')[0] || req.socket.remoteAddress, u = auth(req), m = req.method;
-  const out = (c, d) => { res.writeHead(c, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(d)); };
-  const err = (c, e) => out(c, { error: e });
-  let r;
-  if (m === 'POST' && url === '/login') {
-    if (limited(ip, 'login', 8, 60000)) return err(429, 'Zu viele Versuche. Warte kurz.');
-    const n = cut(body.name, 40), p = String(body.password || '');
-    if (n.toLowerCase() === 'admin' || n.toLowerCase() === S.adminName.toLowerCase()) {
-      if (!same(crypto.createHash('sha256').update(p).digest('hex'), crypto.createHash('sha256').update(ADMIN_PW).digest('hex'))) return err(401, 'Falsches Passwort');
-      return out(200, { name: S.adminName, role: 'admin', perms: PERMS, token: mk({ name: 'Admin', role: 'admin' }) });
-    }
-    const x = S.members.find(a => a.name.toLowerCase() === n.toLowerCase());
-    if (!x || !vp(p, x.hash)) return err(401, 'Name oder Passwort stimmt nicht');
-    return out(200, { id: x.id, name: x.name, role: 'team', perms: x.perms, token: mk({ id: x.id, role: 'team' }) });
-  }
-  if (m === 'GET' && url === '/tickets')
-    return out(200, S.tickets.filter(t => can(u, 'tickets_view') || mine(req, t)).map(summary));
-  if (m === 'POST' && url === '/tickets') {
-    if (limited(ip, 'tk', 6, 600000)) return err(429, 'Zu viele Tickets. Bitte warte ein paar Minuten.');
-    const author = u ? u.name : cut(body.author, 40), subject = cut(body.subject, 100), text = cut(body.text, 2000);
-    if (!author || !subject || !text) return err(400, 'Bitte alle Felder ausfüllen');
-    const t = { id: S.tickets.reduce((a, x) => Math.max(a, x.id), 0) + 1, key: crypto.randomBytes(12).toString('hex'), subject, author,
-      status: 'open', created: Date.now(), msgs: [{ by: author, role: u ? u.role : 'user', text, at: Date.now() }] };
-    S.tickets.push(t); await persist();
-    hook(`🎫 **Neues Ticket #${t.id}**: ${subject}\n👤 ${author}\n> ${text}`);
-    return out(200, { id: t.id, key: t.key });
-  }
-  if ((r = url.match(/^\/tickets\/(\d+)(\/messages|\/status)?$/))) {
-    const t = S.tickets.find(x => x.id === +r[1]);
-    if (!t || !(can(u, 'tickets_view') || mine(req, t))) return err(404, 'Ticket nicht gefunden');
-    if (m === 'GET' && !r[2]) { const { key, ...pub } = t; return out(200, pub); }
-    if (m === 'POST' && r[2] === '/messages') {
-      if (limited(ip, 'msg', 30, 60000)) return err(429, 'Zu viele Nachrichten.');
-      const text = cut(body.text, 2000);
-      if (!text) return err(400, 'Nachricht ist leer');
-      if (t.status !== 'open') return err(400, 'Ticket ist geschlossen');
-      const staff = can(u, 'tickets_reply');
-      if (!staff && !mine(req, t)) return err(403, 'Dir fehlt die Berechtigung zum Antworten');
-      const by = staff ? u.name : t.author, role = staff ? u.role : 'user';
-      t.msgs.push({ by, role, text, at: Date.now() }); await persist();
-      hook(`💬 **Ticket #${t.id}** – ${by} (${role === 'user' ? 'Nutzer' : 'Team'}):\n> ${text}`);
-      return out(200, { ok: true });
-    }
-    if (m === 'DELETE' && !r[2]) {
-      if (!can(u, 'tickets_delete')) return err(403, 'Dir fehlt die Berechtigung zum Löschen');
-      S.tickets = S.tickets.filter(x => x !== t); await persist();
-      hook(`🗑️ Ticket #${t.id} wurde von ${u.name} gelöscht.`);
-      return out(200, { ok: true });
-    }
-    if (m === 'POST' && r[2] === '/status') {
-      if (!can(u, 'tickets_close')) return err(403, 'Dir fehlt die Berechtigung zum Schließen');
-      t.status = t.status === 'open' ? 'closed' : 'open'; await persist();
-      hook(`🔒 Ticket #${t.id} ${t.status === 'open' ? 'wieder geöffnet' : 'geschlossen'} von ${u.name}.`);
-      return out(200, { status: t.status });
-    }
-  }
-  if (m === 'GET' && url === '/me') return u ? out(200, { name: u.name, role: u.role, perms: u.perms }) : err(401, 'Bitte einloggen');
-  if (m === 'PATCH' && url === '/admin') {
-    if (!u || u.role !== 'admin') return err(403, 'Nur der Admin darf das');
-    const n = cut(body.name, 40);
-    if (!n) return err(400, 'Name fehlt');
-    if (S.members.some(a => a.name.toLowerCase() === n.toLowerCase())) return err(400, 'Name ist schon vergeben');
-    const old = S.adminName; S.adminName = n;
-    S.tickets.forEach(t => t.msgs.forEach(g => { if (g.role === 'admin' && g.by === old) g.by = n; }));
-    await persist(); hook(`✏️ Der Admin heißt jetzt **${n}**.`);
-    return out(200, { name: n });
-  }
-  if (url === '/members') {
-    if (!u) return err(401, 'Bitte einloggen');
-    if (m === 'GET') {
-      if (!can(u, 'team_view')) return err(403, 'Dir fehlt die Berechtigung');
-      return out(200, { admin: S.adminName, members: S.members.map(({ hash, ...x }) => x) });
-    }
-    if (m === 'POST') {
-      if (u.role !== 'admin') return err(403, 'Nur der Admin darf das');
-      const name = cut(body.name, 40), pw = String(body.password || ''), rank = cut(body.rank, 40) || 'Team';
-      if (!name || pw.length < 6) return err(400, 'Name und Passwort (mind. 6 Zeichen) nötig');
-      if (isAdminName(name) || S.members.some(a => a.name.toLowerCase() === name.toLowerCase())) return err(400, 'Name ist schon vergeben');
-      S.members.push({ id: crypto.randomBytes(6).toString('hex'), name, discord: cut(body.discord, 60), rank, hash: hp(pw), perms: cleanPerms(body.perms) });
-      await persist(); hook(`➕ **${name}** ist jetzt im Team (${rank}).`);
-      return out(200, { ok: true });
-    }
-  }
-  if ((r = url.match(/^\/members\/([a-f0-9]+)$/))) {
-    if (!u || u.role !== 'admin') return err(403, 'Nur der Admin darf das');
-    const x = S.members.find(a => a.id === r[1]);
-    if (!x) return err(404, 'Nicht gefunden');
-    if (m === 'DELETE') {
-      S.members = S.members.filter(a => a !== x); await persist(); hook(`➖ **${x.name}** wurde aus dem Team entfernt.`);
-      return out(200, { ok: true });
-    }
-    if (m === 'PATCH') {
-      const old = x.name;
-      if (body.name !== undefined) {
-        const n = cut(body.name, 40);
-        if (!n) return err(400, 'Name fehlt');
-        if (isAdminName(n) || S.members.some(a => a !== x && a.name.toLowerCase() === n.toLowerCase())) return err(400, 'Name ist schon vergeben');
-        x.name = n;
-        S.tickets.forEach(t => t.msgs.forEach(g => { if (g.role === 'team' && g.by === old) g.by = n; }));
-      }
-      if (body.discord !== undefined) x.discord = cut(body.discord, 60);
-      if (body.rank !== undefined) x.rank = cut(body.rank, 40) || 'Team';
-      if (body.perms !== undefined) x.perms = cleanPerms(body.perms);
-      if (body.password) { if (String(body.password).length < 6) return err(400, 'Passwort: mind. 6 Zeichen'); x.hash = hp(String(body.password)); }
-      await persist(); hook(`✏️ **${old}** wurde vom Admin bearbeitet${old !== x.name ? ' (jetzt: ' + x.name + ')' : ''}.`);
-      return out(200, { ok: true });
-    }
-  }
-  err(404, 'Unbekannt');
-}
+app.post('/api/login',limiter(8),(req,res)=>{const u=db.prepare('SELECT * FROM users WHERE username=?').get(clip(req.body.username,32));
+  if(!u||!bcrypt.compareSync(String(req.body.password||''),u.pw))return err(res,401,'Benutzername oder Passwort falsch');
+  req.session.regenerate(()=>{req.session.uid=u.id;db.log(u.username,'hat sich eingeloggt');res.json({ok:1})})});
+app.post('/api/logout',(req,res)=>req.session.destroy(()=>res.json({ok:1})));
+app.get('/api/me',auth(),(req,res)=>res.json({...req.user,perms:JSON.parse(req.user.perms),all:PERMS,roles:ROLES}));
+app.post('/api/password',auth(),(req,res)=>{const u=db.prepare('SELECT pw FROM users WHERE id=?').get(req.user.id);
+  if(!bcrypt.compareSync(String(req.body.old||''),u.pw))return err(res,400,'Aktuelles Passwort ist falsch');
+  if(String(req.body.pw||'').length<8)return err(res,400,'Neues Passwort braucht mindestens 8 Zeichen');
+  db.prepare('UPDATE users SET pw=? WHERE id=?').run(bcrypt.hashSync(req.body.pw,12),req.user.id);res.json({ok:1})});
+app.get('/api/stats',auth(),(req,res)=>{const n=(t,s)=>db.prepare(`SELECT COUNT(*) n FROM ${t}${s?' WHERE status=?':''}`).get(...(s?[s]:[])).n;
+  res.json({open:n('tickets','offen'),progress:n('tickets','in_bearbeitung'),closed:n('tickets','geschlossen'),pending:n('applications','ausstehend'),accepted:n('applications','angenommen'),rejected:n('applications','abgelehnt'),team:n('users')})});
+app.get('/api/activity',auth(),(req,res)=>res.json(db.prepare('SELECT * FROM activity ORDER BY id DESC LIMIT 40').all()));
 
-const PAGE = path.join(__dirname, 'public', 'index.html');
-const server = http.createServer((req, res) => {
-  const url = req.url.split('?')[0];
-  if (url.startsWith('/api/')) {
-    let raw = '';
-    req.on('data', c => { raw += c; if (raw.length > 20000) req.destroy(); });
-    req.on('end', () => {
-      let body = {}; try { body = raw ? JSON.parse(raw) : {}; } catch { }
-      api(req, res, url.slice(4), body).catch(e => { console.error(e); res.writeHead(500); res.end('{"error":"Serverfehler"}'); });
-    });
-  } else {
-    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'X-Content-Type-Options': 'nosniff' });
-    fs.createReadStream(PAGE).pipe(res);
-  }
-});
-init().then(() => server.listen(PORT, () => console.log('Crew-Zentrale läuft auf Port ' + PORT)));
+// --- Tickets ---
+const getT=id=>db.prepare('SELECT * FROM tickets WHERE id=?').get(id),msgs=id=>db.prepare('SELECT * FROM messages WHERE ticket_id=? ORDER BY id').all(id);
+function addMessage(tid,author,staff,content,fromDiscord){content=clip(content,4000);if(!content)return;
+  const r=db.prepare('INSERT INTO messages(ticket_id,author,staff,content) VALUES(?,?,?,?)').run(tid,author,staff?1:0,content);
+  db.prepare('UPDATE tickets SET updated=unixepoch() WHERE id=?').run(tid);
+  const m={id:r.lastInsertRowid,ticket_id:tid,author,staff:staff?1:0,content,created:Math.floor(Date.now()/1e3)};
+  io.to('staff').to('t'+tid).emit('message',m);if(!fromDiscord)bot.postMessage(tid,m);return m}
+app.post('/api/public/tickets',(req,res)=>{const b=req.body||{},subject=clip(b.subject,120),author=clip(b.author,60);
+  if(!subject||!author||!clip(b.message,10))return err(res,400,'Name, Betreff und Nachricht ausfüllen');
+  const token=crypto.randomBytes(18).toString('hex');
+  const id=db.prepare('INSERT INTO tickets(token,subject,source,author) VALUES(?,?,?,?)').run(token,subject,clip(b.source,60)||'Webseite',author).lastInsertRowid;
+  addMessage(id,author,0,b.message);const t=getT(id);emit('ticket:new',t);bot.postTicket(t,clip(b.message,4000));res.json({id,token})});
+app.get('/api/public/tickets/:token',(req,res)=>{const t=db.prepare('SELECT id,subject,status FROM tickets WHERE token=?').get(req.params.token);if(!t)return err(res,404,'Ticket nicht gefunden');res.json({...t,messages:msgs(t.id)})});
+app.post('/api/public/tickets/:token/messages',(req,res)=>{const t=db.prepare('SELECT * FROM tickets WHERE token=?').get(req.params.token);
+  if(!t||t.status==='geschlossen')return err(res,400,'Ticket ist geschlossen');res.json(addMessage(t.id,t.author,0,req.body.content)||{})});
+app.get('/api/tickets',auth('tickets'),(req,res)=>res.json(db.prepare('SELECT id,subject,source,author,status,assignee,updated FROM tickets ORDER BY updated DESC').all()));
+app.get('/api/tickets/:id',auth('tickets'),(req,res)=>{const t=getT(req.params.id);if(!t)return err(res,404,'Ticket nicht gefunden');res.json({...t,messages:msgs(t.id)})});
+app.post('/api/tickets/:id/messages',auth('tickets'),(req,res)=>{const t=getT(req.params.id);if(!t||t.status==='geschlossen')return err(res,400,'Ticket ist geschlossen');res.json(addMessage(t.id,req.user.username,1,req.body.content)||{})});
+function setTicket(req,res,f,action){const t=getT(req.params.id);if(!t)return err(res,404,'Ticket nicht gefunden');
+  db.prepare(`UPDATE tickets SET ${Object.keys(f).map(k=>k+'=?').join(',')},updated=unixepoch() WHERE id=?`).run(...Object.values(f),t.id);
+  db.log(req.user.username,`${action} (Ticket #${t.id})`);const n=getT(t.id);emit('ticket',n);bot.ticketUpdate(n);res.json(n)}
+app.post('/api/tickets/:id/claim',auth('tickets'),(req,res)=>setTicket(req,res,{assignee:req.user.username,status:'in_bearbeitung'},'hat ein Ticket übernommen'));
+app.post('/api/tickets/:id/status',auth('tickets'),(req,res)=>ST.includes(req.body.status)?setTicket(req,res,{status:req.body.status},`hat den Status auf „${req.body.status}“ gesetzt`):err(res,400,'Ungültiger Status'));
+
+// --- Formulare & Bewerbungen ---
+const form=f=>({...f,questions:JSON.parse(f.questions)});
+const getA=id=>{const a=db.prepare('SELECT * FROM applications WHERE id=?').get(id);return a&&{...a,answers:JSON.parse(a.answers)}};
+app.get('/api/public/forms',(req,res)=>res.json(db.prepare('SELECT id,name,questions FROM forms WHERE active=1').all().map(form)));
+app.get('/api/forms',auth('forms'),(req,res)=>res.json(db.prepare('SELECT * FROM forms').all().map(form)));
+app.post('/api/forms',auth('forms'),(req,res)=>{const name=clip(req.body.name,60),q=(Array.isArray(req.body.questions)?req.body.questions:[]).map(x=>clip(x,200)).filter(Boolean).slice(0,20);
+  if(!name||!q.length)return err(res,400,'Name und mindestens eine Frage angeben');
+  db.prepare('INSERT INTO forms(name,questions) VALUES(?,?)').run(name,JSON.stringify(q));db.log(req.user.username,`hat das Formular „${name}“ erstellt`);res.json({ok:1})});
+app.patch('/api/forms/:id',auth('forms'),(req,res)=>{db.prepare('UPDATE forms SET active=? WHERE id=?').run(req.body.active?1:0,req.params.id);res.json({ok:1})});
+app.post('/api/public/applications',(req,res)=>{const b=req.body||{},f=db.prepare('SELECT * FROM forms WHERE id=? AND active=1').get(b.form_id),name=clip(b.name,60),did=clip(b.discord_id,20);
+  if(!f||!name||!Array.isArray(b.answers))return err(res,400,'Bitte Formular und Namen ausfüllen');
+  if(did&&!/^\d{17,20}$/.test(did))return err(res,400,'Die Discord-ID besteht aus 17–20 Ziffern');
+  const answers=JSON.parse(f.questions).map((q,i)=>({q,a:clip(b.answers[i],1500)}));
+  const id=db.prepare('INSERT INTO applications(form,name,discord_id,answers) VALUES(?,?,?,?)').run(f.name,name,did||null,JSON.stringify(answers)).lastInsertRowid;
+  const a=getA(id);emit('application:new',a);bot.postApplication(a);res.json({id})});
+app.get('/api/applications',auth('applications'),(req,res)=>res.json(db.prepare('SELECT id FROM applications ORDER BY id DESC').all().map(r=>getA(r.id))));
+function decide(id,status,reason,by){if(!['angenommen','abgelehnt'].includes(status))throw Error('Ungültiger Status');
+  const a=getA(id);if(!a)throw Error('Bewerbung nicht gefunden');if(a.status!=='ausstehend')throw Error('Bewerbung wurde bereits entschieden');
+  db.prepare('UPDATE applications SET status=?,reason=?,decided_by=? WHERE id=?').run(status,clip(reason,1000)||null,by,id);
+  db.log(by,`hat Bewerbung #${id} ${status}`);const n=getA(id);emit('application',n);bot.decided(n);return n}
+app.post('/api/applications/:id/decide',auth('applications'),(req,res)=>{try{res.json(decide(+req.params.id,req.body.status,req.body.reason,req.user.username))}catch(e){err(res,400,e.message)}});
+
+// --- Teamverwaltung ---
+const perms=p=>JSON.stringify((Array.isArray(p)?p:[]).filter(x=>PERMS.includes(x)));
+app.get('/api/team',auth('team'),(req,res)=>res.json(db.prepare('SELECT id,username,role,perms,created FROM users').all().map(u=>({...u,perms:JSON.parse(u.perms)}))));
+app.post('/api/team',auth('team'),(req,res)=>{const {username,password,role}=req.body;
+  if(!/^[\w.-]{3,32}$/.test(username||''))return err(res,400,'Benutzername: 3–32 Zeichen (Buchstaben, Zahlen, . _ -)');
+  if(String(password||'').length<8)return err(res,400,'Startpasswort braucht mindestens 8 Zeichen');
+  if(!ROLES.includes(role))return err(res,400,'Ungültige Rolle');if(role==='admin'&&req.user.role!=='admin')return err(res,403,'Nur Admins können Admins ernennen');
+  try{db.prepare('INSERT INTO users(username,pw,role,perms) VALUES(?,?,?,?)').run(username,bcrypt.hashSync(password,12),role,perms(req.body.perms))}catch{return err(res,409,'Benutzername ist schon vergeben')}
+  db.log(req.user.username,`hat ${username} als ${role} hinzugefügt`);emit('team');res.json({ok:1})});
+const guard=(req,res)=>{const u=db.prepare('SELECT * FROM users WHERE id=?').get(req.params.id);if(!u)return err(res,404,'Mitglied nicht gefunden');
+  if(u.username==='MilanHD'||u.id===req.user.id)return err(res,403,'Dieses Konto kann hier nicht geändert werden');if(u.role==='admin'&&req.user.role!=='admin')return err(res,403,'Nur Admins können Admins ändern');return u};
+app.patch('/api/team/:id',auth('team'),(req,res)=>{const u=guard(req,res);if(!u.id)return;const role=req.body.role;
+  if(!ROLES.includes(role)||(role==='admin'&&req.user.role!=='admin'))return err(res,403,'Diese Rolle darfst du nicht vergeben');
+  db.prepare('UPDATE users SET role=?,perms=? WHERE id=?').run(role,perms(req.body.perms),u.id);db.log(req.user.username,`hat Rolle/Rechte von ${u.username} geändert`);emit('team');res.json({ok:1})});
+app.delete('/api/team/:id',auth('team'),(req,res)=>{const u=guard(req,res);if(!u.id)return;db.prepare('DELETE FROM users WHERE id=?').run(u.id);db.log(req.user.username,`hat ${u.username} entfernt`);emit('team');res.json({ok:1})});
+
+server.listen(process.env.PORT||3000,()=>console.log('DiamondBot-Dashboard läuft auf Port '+(process.env.PORT||3000)));

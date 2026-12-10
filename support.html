@@ -1,0 +1,20 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MilanHD DiamondBot – Bewerbung & Support</title><link rel="stylesheet" href="/style.css"></head><body>
+<div class="center"><div class="card stack" style="width:100%;max-width:640px"><div class="logo" style="padding:0">💎 MilanHD <span>DiamondBot</span></div>
+<div class="row"><button class="btn" id="tA" onclick="tab('a')">📝 Bewerben</button><button class="btn sec" id="tT" onclick="tab('t')">🎫 Support-Ticket</button></div><div id="out"></div></div></div>
+<script src="/socket.io/socket.io.js"></script><script>
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const post=async(u,b)=>{const r=await fetch('/api/public'+u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});const d=await r.json();if(!r.ok)throw Error(d.error);return d};
+const m=x=>`<div class="msg ${x.staff?'st':''}"><small>${esc(x.author)}${x.staff?' (Team)':''}</small>${esc(x.content).replace(/\n/g,'<br>')}</div>`,bad=e=>$('#msg').innerHTML=`<p class="err">${esc(e.message)}</p>`;
+let forms=[],sock,tok;
+async function tab(t){$('#tA').className='btn'+(t==='a'?'':' sec');$('#tT').className='btn'+(t==='t'?'':' sec');
+  if(t==='a'){forms=await(await fetch('/api/public/forms')).json();$('#out').innerHTML=forms.length?`<div class="stack"><select id="f" onchange="qs()">${forms.map(f=>`<option value="${f.id}">${esc(f.name)}</option>`)}</select><input id="n" placeholder="Dein Name"><input id="d" placeholder="Deine Discord-User-ID (für die Benachrichtigung)"><div id="q" class="stack"></div><button class="btn" onclick="apply()">Bewerbung absenden</button><div id="msg"></div></div>`:'<p class="mut">Gerade sind keine Bewerbungen offen.</p>';forms.length&&qs()}
+  else{tok=new URLSearchParams(location.hash.slice(1)).get('t');tok?chat():$('#out').innerHTML=`<div class="stack"><input id="n" placeholder="Dein Name"><input id="s" placeholder="Betreff"><textarea id="mm" placeholder="Beschreibe dein Anliegen"></textarea><button class="btn" onclick="ticket()">Ticket erstellen</button><div id="msg"></div></div>`}}
+const qs=()=>$('#q').innerHTML=forms.find(x=>x.id==$('#f').value).questions.map(q=>`<label class="stack"><b>${esc(q)}</b><textarea class="ans"></textarea></label>`).join('');
+async function apply(){try{await post('/applications',{form_id:+$('#f').value,name:$('#n').value,discord_id:$('#d').value.trim(),answers:[...document.querySelectorAll('.ans')].map(a=>a.value)});$('#out').innerHTML='<p>✅ Deine Bewerbung ist eingegangen. Über die Entscheidung informieren wir dich per Discord.</p>'}catch(e){bad(e)}}
+async function ticket(){try{const r=await post('/tickets',{author:$('#n').value,subject:$('#s').value,message:$('#mm').value,source:'DiamondBot-Webseite'});location.hash='t='+r.token;tok=r.token;chat()}catch(e){bad(e)}}
+async function chat(){const r=await fetch('/api/public/tickets/'+tok);if(!r.ok){location.hash='';return tab('t')}const t=await r.json();
+  $('#out').innerHTML=`<p>Ticket #${t.id}: <b>${esc(t.subject)}</b> (${t.status.replace('_',' ')}). Speichere diesen Link, um später zurückzukehren.</p><div class="chat card">${t.messages.map(m).join('')}</div>${t.status==='geschlossen'?'<p class="mut">Dieses Ticket ist geschlossen.</p>':`<div class="row"><textarea id="r" style="flex:1;min-height:60px" placeholder="Nachricht schreiben"></textarea><button class="btn" onclick="say()">Senden</button></div><div id="msg"></div>`}`;$('.chat').scrollTop=1e9;
+  if(!sock){sock=io();sock.on('connect',()=>sock.emit('watch',tok));sock.on('message',x=>{$('.chat').insertAdjacentHTML('beforeend',m(x));$('.chat').scrollTop=1e9})}}
+async function say(){const v=$('#r').value.trim();if(!v)return;$('#r').value='';try{await post(`/tickets/${tok}/messages`,{content:v})}catch(e){bad(e)}}
+tab(location.hash.includes('t=')?'t':'a');
+</script></body></html>

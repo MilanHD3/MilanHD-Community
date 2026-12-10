@@ -1,223 +1,56 @@
-<!DOCTYPE html>
-<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Crew-Zentrale</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
-<style>
-:root{--paper:#f3eeff;--ink:#15122b;--blue:#5b4bff;--coral:#ff5c7a;--lemon:#ffd84d;--mint:#3ddc97;--white:#fff;
---d:'Bricolage Grotesque','Arial Black',system-ui,sans-serif;--b:'DM Sans',system-ui,sans-serif;--sh:4px 4px 0 var(--ink)}
-*{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{margin:0;font-family:var(--b);color:var(--ink);background:var(--paper);
-background-image:radial-gradient(var(--ink) 1px,transparent 1.4px);background-size:26px 26px;background-position:0 0;line-height:1.5}
-body::before{content:"";position:fixed;inset:0;background:var(--paper);opacity:.93;z-index:-1}
-:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
-.wrap{max-width:1040px;margin:0 auto;padding:20px 16px 60px}
-/* top bar */
-.bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:26px}
-.logo{font:800 22px var(--d);display:flex;align-items:center;gap:10px;margin-right:auto}
-.logo i{width:38px;height:38px;background:var(--lemon);border:3px solid var(--ink);border-radius:12px;box-shadow:3px 3px 0 var(--ink);display:grid;place-items:center;font-style:normal;transform:rotate(-6deg)}
-.who{display:flex;align-items:center;gap:8px;font-weight:700}
-/* buttons */
-button{font:700 15px var(--b);color:var(--ink);background:var(--white);border:3px solid var(--ink);border-radius:12px;padding:9px 16px;cursor:pointer;box-shadow:var(--sh);transition:transform .08s,box-shadow .08s}
-button:hover{transform:translate(-1px,-1px);box-shadow:5px 5px 0 var(--ink)}
-button:active{transform:translate(4px,4px);box-shadow:0 0 0 var(--ink)}
-.b-blue{background:var(--blue);color:#fff}.b-coral{background:var(--coral)}.b-mint{background:var(--mint)}.b-lemon{background:var(--lemon)}
-.sm{padding:5px 11px;font-size:13px;border-radius:9px;box-shadow:3px 3px 0 var(--ink)}
-/* hero */
-.hero{position:relative;background:var(--blue);color:#fff;border:3px solid var(--ink);border-radius:24px;box-shadow:8px 8px 0 var(--ink);padding:34px 30px;margin-bottom:28px;overflow:hidden;animation:pop .6s cubic-bezier(.2,1.4,.4,1) both}
-.hero h1{font:800 clamp(34px,7vw,66px)/.95 var(--d);margin:0 0 12px;letter-spacing:-.03em;max-width:620px}
-.hero p{margin:0;max-width:440px;font-size:17px}
-.blob{position:absolute;border:3px solid var(--ink);border-radius:50%}
-.blob.a{width:150px;height:150px;background:var(--lemon);right:-30px;top:-40px}
-.blob.b{width:90px;height:90px;background:var(--coral);right:110px;bottom:-35px}
-.blob.c{width:46px;height:46px;background:var(--mint);right:40px;bottom:50px}
-@keyframes pop{from{transform:scale(.94) rotate(-1deg);opacity:0}to{transform:none;opacity:1}}
-/* nav */
-.nav{display:flex;gap:10px;margin-bottom:22px;flex-wrap:wrap}
-.nav button.on{background:var(--ink);color:var(--lemon);box-shadow:var(--sh)}
-/* cards */
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px}
-.card{background:var(--white);border:3px solid var(--ink);border-radius:18px;box-shadow:var(--sh);padding:20px}
-.card h2,.card h3{font:800 24px var(--d);margin:0 0 12px;letter-spacing:-.02em}
-label{font-weight:700;font-size:14px}
-input,textarea,select{width:100%;font:500 16px var(--b);padding:10px 12px;margin:4px 0 14px;border:3px solid var(--ink);border-radius:10px;background:var(--paper);color:var(--ink)}
-input:focus,textarea:focus{background:#fff;box-shadow:3px 3px 0 var(--blue)}
-.mut{opacity:.65;font-size:14px}
-/* tickets */
-.filters{display:flex;gap:8px;margin-bottom:14px}
-.tk{display:flex;gap:14px;align-items:center;padding:14px;border:3px solid var(--ink);border-radius:14px;margin-bottom:12px;background:var(--white);box-shadow:3px 3px 0 var(--ink);cursor:pointer}
-.tk:nth-child(odd){transform:rotate(-.4deg)}.tk:nth-child(even){transform:rotate(.4deg)}
-.tk:hover{background:var(--lemon)}
-.tk b{font:800 18px var(--d)}
-.tk .grow{flex:1;min-width:0}.tk .grow>div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.stamp{font:800 13px var(--d);padding:3px 10px;border:3px solid var(--ink);border-radius:8px;background:var(--mint);transform:rotate(3deg);display:inline-block}
-.stamp.closed{background:var(--coral)}
-.av{width:42px;height:42px;border-radius:50%;border:3px solid var(--ink);display:grid;place-items:center;font:800 17px var(--d);flex:none}
-.av.sm2{width:32px;height:32px;font-size:13px;border-width:2px}
-/* chat */
-.chat{display:flex;flex-direction:column;gap:16px;margin:18px 0}
-.m{display:flex;gap:10px;max-width:86%}
-.m.team{align-self:flex-end;flex-direction:row-reverse}
-.bub{border:3px solid var(--ink);border-radius:18px 18px 18px 4px;padding:10px 14px;background:var(--white);box-shadow:3px 3px 0 var(--ink)}
-.m.team .bub{border-radius:18px 18px 4px 18px;background:var(--lemon)}
-.m.admin .bub{background:var(--coral)}
-.bub small{display:block;font-weight:700;margin-bottom:3px}
-.bub small span{font-weight:500;opacity:.65;margin-left:6px}
-.role{font:800 11px var(--d);padding:1px 7px;border-radius:6px;border:2px solid var(--ink);background:var(--blue);color:#fff;margin-left:6px}
-.role.admin{background:var(--ink)}.role.user{background:var(--paper);color:var(--ink)}
-/* members */
-.mem{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:2px dashed var(--ink)}
-.mem:last-child{border:0}
-.empty{text-align:center;padding:28px 10px;border:3px dashed var(--ink);border-radius:14px;opacity:.8}
-/* modal + toast */
-dialog{border:3px solid var(--ink);border-radius:20px;box-shadow:8px 8px 0 var(--ink);padding:24px;width:min(400px,92vw);background:var(--white);color:var(--ink)}
-dialog::backdrop{background:rgba(21,18,43,.6)}
-dialog h2{font:800 28px var(--d);margin:0 0 6px}
-#toasts{position:fixed;bottom:18px;right:18px;display:flex;flex-direction:column;gap:10px;z-index:99}
-.toast{background:var(--ink);color:var(--lemon);padding:11px 16px;border-radius:12px;font-weight:700;box-shadow:4px 4px 0 var(--coral);animation:pop .3s both}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-@media(max-width:560px){.hero{padding:26px 20px}.m{max-width:96%}}
-.perm{display:flex;gap:10px;align-items:center;margin:8px 0;font-weight:500}.perm input{width:auto;margin:0;accent-color:var(--blue);transform:scale(1.4)}
-.tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:5px}.tag{font:700 11px var(--b);padding:2px 8px;border:2px solid var(--ink);border-radius:20px;background:var(--paper)}
-</style></head><body>
-<div class="wrap">
-<div class="bar"><div class="logo"><i>★</i>Crew-Zentrale</div><div class="who" id="who"></div><button id="lb" class="b-lemon" onclick="openLogin()">Team-Login</button></div>
-<section class="hero"><h1>Dein Team. Deine Tickets. Ein Ort.</h1><p>Frag das Team etwas, verfolge die Antwort live mit und behalte den Überblick, wer gerade schreibt.</p><span class="blob a"></span><span class="blob b"></span><span class="blob c"></span></section>
-<div class="nav" id="nav"></div>
-<div id="view"></div>
-</div>
-<dialog id="dlg"><h2 id="dt"></h2><p class="mut" id="dp"></p>
-<label for="ln" id="lnl">Name</label><input id="ln" autocomplete="username">
-<label for="lp">Passwort</label><input id="lp" type="password" autocomplete="current-password">
-<div style="display:flex;gap:10px;justify-content:flex-end"><button class="sm" onclick="dlg.close()">Abbrechen</button><button class="b-blue" id="lgo" onclick="doLogin()">Einloggen</button></div></dialog>
-<dialog id="edlg"><h2>Mitglied bearbeiten</h2>
-<label for="en">Login-Name</label><input id="en" maxlength="40">
-<label for="ed">Discord-Name</label><input id="ed" maxlength="60">
-<label for="er">Rang</label><input id="er" maxlength="40">
-<label for="ep">Neues Passwort (leer = unverändert)</label><input id="ep" type="password" autocomplete="new-password">
-<label>Rechte</label><div id="epre" style="margin:6px 0 10px"></div><div id="eperms"></div>
-<div style="display:flex;gap:10px;justify-content:space-between;margin-top:16px;flex-wrap:wrap"><button class="b-coral" onclick="delM()">Entfernen</button><span style="display:flex;gap:10px"><button class="sm" onclick="edlg.close()">Abbrechen</button><button class="b-blue" onclick="saveM()">Speichern</button></span></div></dialog>
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MilanHD DiamondBot – Dashboard</title><link rel="stylesheet" href="/style.css"></head><body>
+<div id="login" class="center" hidden><form class="card stack" style="width:100%;max-width:380px" onsubmit="login(event)"><div class="logo">💎 MilanHD <span>DiamondBot</span></div><input id="u" placeholder="Benutzername" autocomplete="username"><input id="p" type="password" placeholder="Passwort" autocomplete="current-password"><button class="btn">Einloggen</button><div id="lerr" class="err"></div></form></div>
+<div id="app" class="layout" hidden><nav><div class="logo">💎 MilanHD <span>DiamondBot</span></div>
+<button data-v="overview">📊 Übersicht</button><button data-v="tickets" data-perm="tickets">🎫 Tickets</button><button data-v="applications" data-perm="applications">📝 Bewerbungen</button><button data-v="forms" data-perm="forms">🧩 Formulare</button><button data-v="team" data-perm="team">👥 Team</button><button data-v="account">⚙️ Konto</button>
+<div style="flex:1"></div><small id="who" class="mut" style="padding:8px 12px"></small><button onclick="logout()">🚪 Abmelden</button></nav><main id="main"></main></div>
 <div id="toasts"></div>
-<script>
-const MY='cz_mytickets',SS='cz_session',COL=['#ffd84d','#3ddc97','#ff5c7a','#8fb4ff','#ffa94d','#c9a7ff'];
-let me=ld(SS),tab='tickets',openT=null,flt='all',L=[],C=null,M=[],sig='';
-function ld(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
-function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
-const $=id=>document.getElementById(id);
-const can=p=>me&&(me.role==='admin'||(me.perms||[]).includes(p));
-const owns=id=>(ld(MY)||[]).some(x=>x.id===id);
-const PL={tickets_view:'Tickets sehen',tickets_reply:'Antworten',tickets_close:'Schließen',tickets_delete:'Löschen',team_view:'Team sehen'};
-const PRE={Supporter:['tickets_view','tickets_reply','team_view'],Moderator:['tickets_view','tickets_reply','tickets_close','team_view'],Senior:Object.keys(PL)};
-let ED=null,AN='Admin';
-const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const fmt=t=>new Date(t).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'});
-const col=n=>COL[[...n].reduce((a,c)=>a+c.charCodeAt(0),0)%COL.length];
-const av=(n,c='')=>`<div class="av ${c}" style="background:${col(n)}">${esc(n.trim()[0]||'?').toUpperCase()}</div>`;
-function toast(t){const e=document.createElement('div');e.className='toast';e.textContent=t;$('toasts').append(e);setTimeout(()=>e.remove(),3200)}
-async function api(m,u,b){
-  const keys=(ld(MY)||[]).map(x=>x.id+':'+x.key).join(',');
-  const r=await fetch('/api'+u,{method:m,headers:{'Content-Type':'application/json','x-keys':keys,...(me?{Authorization:'Bearer '+me.token}:{})},body:b?JSON.stringify(b):undefined});
-  const j=await r.json().catch(()=>({}));
-  if(r.status===401&&me&&u!=='/login'){me=null;sv(SS,null);toast('Bitte neu einloggen');draw()}
-  if(!r.ok)throw new Error(j.error||'Fehler');return j;
-}
-function openLogin(){
-  if(me){me=null;sv(SS,null);openT=null;toast('Ausgeloggt');return refresh(true)}
-  $('dt').textContent='Team-Login';$('dp').textContent='Der Admin loggt sich mit seinem Admin-Namen (Standard: Admin) und dem Server-Passwort ein.';
-  $('ln').value='';$('ln').disabled=false;$('lp').value='';$('lgo').textContent='Einloggen';dlg.showModal();
-}
-async function doLogin(){
-  try{me=await api('POST','/login',{name:$('ln').value.trim(),password:$('lp').value});sv(SS,me);dlg.close();toast('Willkommen, '+me.name+'!');refresh(true)}
-  catch(e){toast(e.message)}
-}
-$('lp').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin()});
-function go(t){tab=t;openT=null;C=null;refresh(true)}
-function render(){
-  $('who').innerHTML=me?av(me.name,'sm2')+esc(me.name):'';$('lb').textContent=me?'Logout':'Team-Login';
-  const t=[['tickets','🎫 Tickets']];if(can('team_view'))t.push(['team','👥 Team']);
-  if(!t.find(x=>x[0]===tab))tab='tickets';
-  $('nav').innerHTML=t.map(x=>`<button class="${tab===x[0]?'on':''}" onclick="go('${x[0]}')">${x[1]}</button>`).join('');
-  $('view').innerHTML=tab==='tickets'?(openT&&C?ticketView():ticketList()):teamView();
-}
-function draw(){
-  const ids=['tn','ts','tm','rm','mn','md','mr','mp','an'],v={};ids.forEach(i=>{if($(i))v[i]=$(i).value});
-  const a=document.activeElement&&document.activeElement.id;render();
-  ids.forEach(i=>{if($(i)&&v[i])$(i).value=v[i]});if(a&&$(a))$(a).focus();
-}
-async function refresh(f){
-  try{
-    if(me){try{const p=await api('GET','/me');if(me&&JSON.stringify(p)!==JSON.stringify({name:me.name,role:me.role,perms:me.perms})){Object.assign(me,p);sv(SS,me);sig=''}}catch(e){}}
-    if(tab==='team'&&!can('team_view'))tab='tickets';
-    let d;
-    if(tab==='team'&&me){d=await api('GET','/members');M=d.members;AN=d.admin}
-    else if(openT)d=C=await api('GET','/tickets/'+openT);
-    else d=L=await api('GET','/tickets');
-    const s=tab+openT+JSON.stringify(d);
-    if(f||s!==sig){sig=s;draw();if(openT&&C&&!f)scrollTo({top:document.body.scrollHeight})}
-  }catch(e){if(f){toast(e.message);openT=null;draw()}}
-}
-function ticketList(){
-  let list=L;if(flt!=='all')list=list.filter(t=>t.status===flt);
-  return `<div class="grid"><div class="card"><h2>Ticket öffnen</h2>
-  <label for="tn">Dein Name</label><input id="tn" maxlength="40" value="${me?esc(me.name):''}" placeholder="z. B. dein Discord-Name">
-  <label for="ts">Worum geht's?</label><input id="ts" maxlength="100" placeholder="Kurzer Betreff">
-  <label for="tm">Nachricht</label><textarea id="tm" rows="4" maxlength="2000" placeholder="Schreib uns dein Anliegen…"></textarea>
-  <button class="b-blue" onclick="newTicket()">Ticket erstellen</button></div>
-  <div><div class="filters">${[['all','Alle'],['open','Offen'],['closed','Geschlossen']].map(f=>`<button class="sm ${flt===f[0]?'b-lemon':''}" onclick="flt='${f[0]}';draw()">${f[1]}</button>`).join('')}</div>
-  ${list.length?list.slice().reverse().map(t=>`<div class="tk" tabindex="0" onclick="openTicket(${t.id})" onkeydown="if(event.key==='Enter')openTicket(${t.id})">${av(t.author)}<div class="grow"><b>#${t.id} ${esc(t.subject)}</b><div class="mut">${esc(t.author)} · ${t.count} Nachr. · ${fmt(t.last)}</div></div><span class="stamp ${t.status}">${t.status==='open'?'OFFEN':'ZU'}</span></div>`).join(''):`<div class="empty"><b>${me?'Noch keine Tickets.':'Du hast noch kein Ticket.'}</b><br>Erstelle links das erste.</div>`}</div></div>`;
-}
-async function openTicket(id){openT=id;C=null;await refresh(true);scrollTo({top:0})}
-async function newTicket(){
-  try{
-    const r=await api('POST','/tickets',{author:$('tn').value,subject:$('ts').value,text:$('tm').value});
-    const my=ld(MY)||[];my.push({id:r.id,key:r.key});sv(MY,my);toast('Ticket #'+r.id+' erstellt');
-    ['ts','tm'].forEach(i=>$(i).value='');await openTicket(r.id);
-  }catch(e){toast(e.message)}
-}
-function ticketView(){
-  const t=C,cr=can('tickets_reply'),canR=cr||owns(t.id),nm=cr?me.name:t.author;
-  return `<div class="card"><button class="sm" onclick="openT=null;C=null;refresh(true)">← Zurück</button>
-  <h2 style="margin-top:16px">#${t.id} ${esc(t.subject)} <span class="stamp ${t.status}">${t.status==='open'?'OFFEN':'ZU'}</span></h2>
-  <div class="mut">Erstellt von ${esc(t.author)} am ${fmt(t.created)}</div>
-  <div class="chat">${t.msgs.map(m=>`<div class="m ${m.role==='user'?'':m.role}">${av(m.by,'sm2')}<div class="bub"><small>${esc(m.by)}<span class="role ${m.role}">${m.role==='admin'?'ADMIN':m.role==='team'?'TEAM':'NUTZER'}</span><span>${fmt(m.at)}</span></small>${esc(m.text).replace(/\n/g,'<br>')}</div></div>`).join('')}</div>
-  ${t.status==='open'?(canR?`<label for="rm">Antworten als ${esc(nm)}</label><textarea id="rm" rows="3" maxlength="2000" placeholder="Nachricht schreiben… (Strg+Enter sendet)" onkeydown="if(event.ctrlKey&&event.key==='Enter')reply()"></textarea><button class="b-blue" onclick="reply()">Senden</button>`:''):'<div class="empty">Dieses Ticket ist geschlossen.</div>'}
-  ${can('tickets_close')?` <button class="${t.status==='open'?'b-coral':'b-mint'}" onclick="toggle()">${t.status==='open'?'Ticket schließen':'Ticket wieder öffnen'}</button>`:''}${can('tickets_delete')?` <button onclick="delT()">Ticket löschen</button>`:''}</div>`;
-}
-async function delT(){if(!confirm('Ticket endgültig löschen?'))return;try{await api('DELETE','/tickets/'+openT);openT=null;C=null;toast('Gelöscht');refresh(true)}catch(e){toast(e.message)}}
-async function reply(){
-  const x=$('rm').value.trim();if(!x)return;
-  try{await api('POST','/tickets/'+openT+'/messages',{text:x});$('rm').value='';await refresh(true);scrollTo({top:document.body.scrollHeight})}catch(e){toast(e.message)}
-}
-async function toggle(){try{await api('POST','/tickets/'+openT+'/status');toast('Status geändert');refresh(true)}catch(e){toast(e.message)}}
-function teamView(){
-  const adm=me.role==='admin';
-  return `<div class="grid"><div class="card"><h2>Das Team</h2>
-  <div class="mem">${av(AN)}<div style="flex:1"><b>${esc(AN)}</b><div class="mut">Voller Zugriff</div></div><span class="role admin">ADMIN</span></div>
-  ${M.map((m,i)=>`<div class="mem">${av(m.name)}<div style="flex:1"><b>${esc(m.name)}</b><div class="mut">${esc(m.rank)}${m.discord?' · '+esc(m.discord):''}</div>${adm?`<div class="tags">${m.perms.map(p=>`<span class="tag">${PL[p]}</span>`).join('')||'<span class="tag">keine Rechte</span>'}</div>`:''}</div>${adm?`<button class="sm b-lemon" onclick="editM(${i})">Bearbeiten</button>`:''}</div>`).join('')||'<div class="empty" style="margin-top:12px">Noch keine Mitglieder.</div>'}</div>
-  ${adm?`<div class="card"><h2>Mitglied hinzufügen</h2>
-  <label for="mn">Login-Name</label><input id="mn" maxlength="40"><label for="md">Discord-Name</label><input id="md" maxlength="60"><label for="mr">Rang</label><input id="mr" maxlength="40" placeholder="z. B. Moderator">
-  <label for="mpre">Rechte-Vorlage</label><select id="mpre">${Object.keys(PRE).map(k=>`<option>${k}</option>`).join('')}</select>
-  <label for="mp">Passwort (mind. 6 Zeichen)</label><input id="mp" type="password" autocomplete="new-password"><button class="b-mint" onclick="addM()">Hinzufügen</button><p class="mut">Die Rechte kannst du danach jederzeit unter „Bearbeiten" einzeln ändern.</p></div>
-  <div class="card"><h2>Dein Admin-Name</h2><label for="an">Name</label><input id="an" maxlength="40" value="${esc(me.name)}"><button class="b-lemon" onclick="saveAdmin()">Namen ändern</button><p class="mut">Zum Einloggen nutzt du danach diesen Namen mit deinem bisherigen Passwort.</p></div>`:''}</div>`;
-}
-async function saveAdmin(){try{const r=await api('PATCH','/admin',{name:$('an').value});me.name=r.name;sv(SS,me);toast('Admin-Name geändert');refresh(true)}catch(e){toast(e.message)}}
-async function addM(){
-  try{await api('POST','/members',{name:$('mn').value,discord:$('md').value,rank:$('mr').value,password:$('mp').value,perms:PRE[$('mpre').value]});
-  toast($('mn').value+' hinzugefügt');['mn','md','mr','mp'].forEach(i=>$(i).value='');refresh(true)}catch(e){toast(e.message)}
-}
-function editM(i){
-  const m=M[i];ED=m.id;$('en').value=m.name;$('ed').value=m.discord||'';$('er').value=m.rank;$('ep').value='';
-  $('eperms').innerHTML=Object.entries(PL).map(([k,v])=>`<label class="perm"><input type="checkbox" value="${k}" ${m.perms.includes(k)?'checked':''}>${v}</label>`).join('');
-  $('epre').innerHTML='Vorlage: '+Object.keys(PRE).map(k=>`<button type="button" class="sm" onclick="preset('${k}')">${k}</button>`).join(' ');
-  $('edlg').showModal();
-}
-function preset(k){document.querySelectorAll('#eperms input').forEach(c=>c.checked=PRE[k].includes(c.value))}
-async function saveM(){
-  try{await api('PATCH','/members/'+ED,{name:$('en').value,discord:$('ed').value,rank:$('er').value,password:$('ep').value,perms:[...document.querySelectorAll('#eperms input:checked')].map(c=>c.value)});
-  $('edlg').close();toast('Gespeichert');refresh(true)}catch(e){toast(e.message)}
-}
-async function delM(){if(!confirm('Mitglied wirklich entfernen?'))return;try{await api('DELETE','/members/'+ED);$('edlg').close();toast('Entfernt');refresh(true)}catch(e){toast(e.message)}}
-refresh(true);
-setInterval(()=>{if(!document.hidden&&!dlg.open&&!$('edlg').open)refresh()},5000);
+<script src="/socket.io/socket.io.js"></script><script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const api=async(u,o)=>{const r=await fetch('/api'+u,o&&{method:o.m||'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o.b||{})});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'Fehler '+r.status);return d};
+const fmt=t=>new Date(t*1e3).toLocaleString('de-DE'),badge=s=>`<span class="badge b-${s}">${s.replace('_',' ')}</span>`,fail=e=>toast('⚠️ '+e.message);
+let me,view,cur=null,filter='',openA=new Set();
+const can=p=>me.role==='admin'||me.perms.includes(p);
+function toast(m){const e=document.createElement('div');e.className='toast';e.textContent=m;$('#toasts').append(e);setTimeout(()=>e.remove(),6000);if(document.hidden&&window.Notification?.permission==='granted')new Notification('DiamondBot',{body:m})}
+async function boot(){try{me=await api('/me')}catch{$('#login').hidden=false;return}
+  $('#app').hidden=false;$('#who').textContent=me.username+' – '+me.role;$$('[data-perm]').forEach(b=>b.hidden=!can(b.dataset.perm));
+  window.Notification?.requestPermission?.();const s=io(),refresh=vs=>vs.includes(view)&&render();
+  s.on('ticket:new',t=>{toast(`🎫 Neues Ticket #${t.id}: ${t.subject}`);refresh(['overview','tickets'])});
+  s.on('ticket',()=>refresh(['overview','tickets','ticket']));
+  s.on('application:new',a=>{toast(`📝 Neue Bewerbung: ${a.name} (${a.form})`);refresh(['overview','applications'])});
+  s.on('application',()=>refresh(['overview','applications']));s.on('team',()=>refresh(['team','overview']));
+  s.on('message',m=>{if(view==='ticket'&&cur===m.ticket_id){$('.chat').insertAdjacentHTML('beforeend',msg(m));$('.chat').scrollTop=1e9}else if(!m.staff)toast(`💬 Neue Nachricht in Ticket #${m.ticket_id}`)});
+  go('overview')}
+function go(v,id){view=v;cur=id??null;filter='';$$('nav [data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===v||(v==='ticket'&&b.dataset.v==='tickets')));render(true)}
+async function render(fresh){const keep={};if(!fresh)$$('#main [id]').forEach(e=>{if('value' in e)keep[e.id]=e.value});let h;try{h=await V[view]()}catch(e){h=`<p class="err">${esc(e.message)}</p>`}
+  $('#main').innerHTML=h;for(const k in keep){const e=document.getElementById(k);if(e)e.value=keep[k]}const c=$('.chat');if(c)c.scrollTop=1e9}
+const card=(l,n)=>`<div class="card stat"><b>${n}</b><span>${l}</span></div>`,msg=m=>`<div class="msg ${m.staff?'st':''}"><small>${esc(m.author)}${m.staff?' (Team)':''}, ${fmt(m.created)}</small>${esc(m.content).replace(/\n/g,'<br>')}</div>`;
+const filters=a=>`<div class="row" style="margin-bottom:14px">${a.map(s=>`<button class="btn ${filter===s?'':'sec'}" onclick="filter='${s}';render()">${s?s.replace('_',' '):'Alle'}</button>`).join('')}</div>`;
+const V={
+async overview(){const [s,a]=await Promise.all([api('/stats'),api('/activity')]);return `<h2>Übersicht</h2><div class="grid">${card('Offene Tickets',s.open)}${card('In Bearbeitung',s.progress)}${card('Geschlossen',s.closed)}${card('Offene Bewerbungen',s.pending)}${card('Angenommen',s.accepted)}${card('Abgelehnt',s.rejected)}${card('Teammitglieder',s.team)}</div>
+  <h3>Teamaktivität</h3><div class="card"><table>${a.map(x=>`<tr><td><b>${esc(x.user)}</b> ${esc(x.action)}</td><td class="mut" style="white-space:nowrap;text-align:right">${fmt(x.created)}</td></tr>`).join('')||'<tr><td class="mut">Noch keine Aktivität.</td></tr>'}</table></div>`},
+async tickets(){const t=(await api('/tickets')).filter(x=>!filter||x.status===filter);return `<h2>Tickets</h2>${filters(['','offen','in_bearbeitung','geschlossen'])}<div class="card" style="overflow:auto"><table><tr><th>#</th><th>Betreff</th><th>Von</th><th>Quelle</th><th>Status</th><th>Bearbeiter</th><th>Letzte Aktivität</th></tr>
+  ${t.map(x=>`<tr class="click" onclick="go('ticket',${x.id})"><td>${x.id}</td><td>${esc(x.subject)}</td><td>${esc(x.author)}</td><td>${esc(x.source)}</td><td>${badge(x.status)}</td><td>${esc(x.assignee||'–')}</td><td>${fmt(x.updated)}</td></tr>`).join('')||'<tr><td colspan="7" class="mut">Keine Tickets in dieser Ansicht.</td></tr>'}</table></div>`},
+async ticket(){const t=await api('/tickets/'+cur),closed=t.status==='geschlossen';return `<button class="btn sec" onclick="go('tickets')">← Alle Tickets</button><h2 style="margin-top:16px">#${t.id} ${esc(t.subject)} ${badge(t.status)}</h2>
+  <div class="mut">Von ${esc(t.author)} über ${esc(t.source)}. Bearbeiter: ${esc(t.assignee||'noch niemand')}</div><div class="row" style="margin-top:12px">${!closed&&t.assignee!==me.username?`<button class="btn" onclick="tAct('claim')">Ticket übernehmen</button>`:''}${closed?`<button class="btn sec" onclick="tAct('status','offen')">Ticket wieder öffnen</button>`:`<button class="btn bad" onclick="tAct('status','geschlossen')">Ticket schließen</button>`}</div>
+  <div class="chat card">${t.messages.map(msg).join('')}</div>${closed?'<p class="mut">Das Ticket ist geschlossen. Öffne es wieder, um zu antworten.</p>':`<div class="row"><textarea id="reply" placeholder="Antwort schreiben (Enter sendet, Shift+Enter für neue Zeile)" style="flex:1;min-height:60px" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();send()}"></textarea><button class="btn" onclick="send()">Antwort senden</button></div>`}`},
+async applications(){const a=(await api('/applications')).filter(x=>!filter||x.status===filter);return `<h2>Bewerbungen</h2>${filters(['','ausstehend','angenommen','abgelehnt'])}<div class="stack">${a.map(x=>`<details class="card" ${openA.has(x.id)?'open':''} ontoggle="this.open?openA.add(${x.id}):openA.delete(${x.id})"><summary class="row" style="cursor:pointer"><b>#${x.id} ${esc(x.name)}</b><span class="mut">${esc(x.form)}</span>${badge(x.status)}<span class="mut" style="margin-left:auto">${fmt(x.created)}</span></summary>
+  <div class="stack" style="margin-top:14px">${x.discord_id?`<div class="mut">Discord-ID: ${esc(x.discord_id)}</div>`:''}${x.answers.map(q=>`<div><b>${esc(q.q)}</b><div>${esc(q.a)||'–'}</div></div>`).join('')}
+  ${x.status==='ausstehend'?`<div class="row"><button class="btn ok" onclick="decide(${x.id},'angenommen')">Annehmen</button><button class="btn bad" onclick="decide(${x.id},'abgelehnt')">Ablehnen</button></div>`:`<div class="mut">Entschieden von ${esc(x.decided_by)}${x.reason?'. Grund: '+esc(x.reason):''}</div>`}</div></details>`).join('')||'<p class="mut">Keine Bewerbungen in dieser Ansicht.</p>'}</div>`},
+async forms(){const f=await api('/forms');return `<h2>Bewerbungsformulare</h2><div class="stack">${f.map(x=>`<div class="card"><div class="row"><b>${esc(x.name)}</b>${x.active?'':'<span class="badge">inaktiv</span>'}<button class="btn sec" style="margin-left:auto" onclick="api('/forms/${x.id}',{m:'PATCH',b:{active:${x.active?0:1}}}).then(()=>render())">${x.active?'Deaktivieren':'Aktivieren'}</button></div><ol>${x.questions.map(q=>`<li>${esc(q)}</li>`).join('')}</ol></div>`).join('')}
+  <div class="card stack"><h3 style="margin:0">Neues Formular</h3><input id="fn" placeholder="Name, z. B. Developer"><textarea id="fq" placeholder="Eine Frage pro Zeile"></textarea><button class="btn" onclick="newForm()">Formular erstellen</button></div></div>`},
+async team(){const t=await api('/team'),opts=r=>me.roles.map(x=>`<option ${x===r?'selected':''}>${x}</option>`).join(''),boxes=(p,c='')=>me.all.map(x=>`<label><input type="checkbox" class="${c}" value="${x}" ${p.includes(x)?'checked':''}> ${x}</label>`).join(' ');
+  return `<h2>Teamverwaltung</h2><div class="card" style="overflow:auto"><table><tr><th>Mitglied</th><th>Rolle</th><th>Zugriff auf</th><th></th></tr>${t.map(u=>{const fixed=u.username==='MilanHD'||u.id===me.id;return `<tr data-id="${u.id}"><td><b>${esc(u.username)}</b><div class="mut">seit ${fmt(u.created).split(',')[0]}</div></td><td><select ${fixed?'disabled':''}>${opts(u.role)}</select></td><td>${u.role==='admin'?'<span class="mut">Alles (Admin)</span>':boxes(u.perms)}</td><td class="row">${fixed?'':`<button class="btn" onclick="saveU(this)">Speichern</button><button class="btn bad" onclick="delU(${u.id},'${esc(u.username)}')">Entfernen</button>`}</td></tr>`}).join('')}</table></div>
+  <div class="card stack" style="margin-top:16px"><h3 style="margin:0">Mitglied hinzufügen</h3><div class="row"><input id="nu" placeholder="Benutzername" style="flex:1;min-width:160px"><input id="np" type="password" placeholder="Startpasswort (mind. 8 Zeichen)" style="flex:1;min-width:160px"><select id="nr" style="width:auto">${opts('supporter')}</select></div><div>${boxes([],'np')}</div><button class="btn" onclick="addU()">Mitglied hinzufügen</button></div>`},
+async account(){return `<h2>Konto</h2><div class="card stack" style="max-width:420px"><b>Passwort ändern</b><input id="op" type="password" placeholder="Aktuelles Passwort"><input id="pw1" type="password" placeholder="Neues Passwort (mind. 8 Zeichen)"><button class="btn" onclick="chPw()">Passwort ändern</button></div>`}};
+const send=()=>{const v=$('#reply').value.trim();if(!v)return;$('#reply').value='';api(`/tickets/${cur}/messages`,{b:{content:v}}).catch(fail)};
+const tAct=(a,s)=>api(`/tickets/${cur}/${a}`,{b:{status:s}}).catch(fail);
+const decide=(id,s)=>{const r=prompt(`Grund für „${s}“ (optional):`);if(r!==null)api(`/applications/${id}/decide`,{b:{status:s,reason:r}}).catch(fail)};
+const newForm=()=>api('/forms',{b:{name:$('#fn').value,questions:$('#fq').value.split('\n')}}).then(()=>{$('#fn').value=$('#fq').value='';render()}).catch(fail);
+const saveU=b=>{const tr=b.closest('tr');api('/team/'+tr.dataset.id,{m:'PATCH',b:{role:tr.querySelector('select').value,perms:[...tr.querySelectorAll('input:checked')].map(i=>i.value)}}).then(()=>toast('Gespeichert')).catch(fail)};
+const delU=(id,n)=>confirm(`${n} aus dem Team entfernen?`)&&api('/team/'+id,{m:'DELETE'}).catch(fail);
+const addU=()=>api('/team',{b:{username:$('#nu').value,password:$('#np').value,role:$('#nr').value,perms:$$('.np:checked').map(i=>i.value)}}).then(()=>{$('#nu').value=$('#np').value=''}).catch(fail);
+const chPw=()=>api('/password',{b:{old:$('#op').value,pw:$('#pw1').value}}).then(()=>{$('#op').value=$('#pw1').value='';toast('Passwort geändert')}).catch(fail);
+async function login(e){e.preventDefault();try{await api('/login',{b:{username:$('#u').value,password:$('#p').value}});location.reload()}catch(x){$('#lerr').textContent=x.message}}
+async function logout(){await api('/logout',{});location.reload()}
+$$('nav [data-v]').forEach(b=>b.onclick=()=>go(b.dataset.v));boot();
 </script></body></html>
